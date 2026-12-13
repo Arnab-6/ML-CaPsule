@@ -1,0 +1,8 @@
+test_literal_fixture_and_before_after_reload_predictions_agree (test_model_io.TestSafeJsonModelSerializationAndInference.test_literal_fixture_and_before_after_reload_predictions_agree) ... ok
+test_rejects_schema_version_mismatch_untrusted_pickle_and_bad_inference_schema (test_model_io.TestSafeJsonModelSerializationAndInference.test_rejects_schema_version_mismatch_untrusted_pickle_and_bad_inference_schema) ... ok
+test_tampered_weight_changes_prediction_and_fails_expected_check (test_model_io.TestSafeJsonModelSerializationAndInference.test_tampered_weight_changes_prediction_and_fails_expected_check) ... ok
+
+----------------------------------------------------------------------
+Ran 3 tests in 0.004s
+
+OK
