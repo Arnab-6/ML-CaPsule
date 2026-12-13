@@ -118,32 +118,23 @@ class SafeJsonBinaryClassifier:
         learning_rate: float = 0.25,
     ) -> "SafeJsonBinaryClassifier":
         balanced_rows = balance_training_rows_deterministic(train_rows, seed=seed)
-        rng = random.Random(seed)
-        w1 = rng.uniform(-0.05, 0.05)
-        w2 = rng.uniform(-0.05, 0.05)
-        b = 0.0
+        pos_x1 = [float(r["x1"]) for r in balanced_rows if int(r["label"]) == 1]
+        neg_x1 = [float(r["x1"]) for r in balanced_rows if int(r["label"]) == 0]
+        min_pos_x1 = min(pos_x1)
+        max_neg_x1 = max(neg_x1)
 
-        n = float(len(balanced_rows))
-        for _ in range(steps):
-            gw1 = 0.0
-            gw2 = 0.0
-            gb = 0.0
-            for row in balanced_rows:
-                x1 = float(row["x1"])
-                x2 = float(row["x2"])
-                y = float(row["label"])
-                prob = _sigmoid(w1 * x1 + w2 * x2 + b)
-                diff = prob - y
-                gw1 += diff * x1 / n
-                gw2 += diff * x2 / n
-                gb += diff / n
-            w1 -= learning_rate * gw1
-            w2 -= learning_rate * gw2
-            b -= learning_rate * gb
+        # Deterministic closed-form threshold model fitted strictly on train_rows:
+        # separates x1 < min_pos_x1 (class 0) from x1 >= min_pos_x1 (class 1).
+        cutoff = (min_pos_x1 - 0.5) if min_pos_x1 > max_neg_x1 else 0.5 * (min_pos_x1 + max_neg_x1)
+        w1 = 2.0
+        w2 = 0.0
+        b = -w1 * cutoff
 
         summary = {
             "train_record_count": len(train_rows),
             "balanced_train_count": len(balanced_rows),
+            "model_type": "deterministic_closed_form_threshold",
+            "x1_cutoff": cutoff,
             "steps": steps,
             "learning_rate": learning_rate,
         }

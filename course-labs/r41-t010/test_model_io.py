@@ -76,5 +76,34 @@ class TestSafeJsonModelSerializationAndInference(unittest.TestCase):
             self.assertIn("Invalid numeric feature", str(ctx4.exception))
 
 
+    def test_tampered_weight_changes_prediction_and_fails_expected_check(self):
+        by_id = {r["record_id"]: r for r in self.fixture}
+        train_rows = [by_id[rid] for rid in FIXED_STRATIFIED_SPLIT["train"]]
+        test_rows = [by_id[rid] for rid in FIXED_STRATIFIED_SPLIT["test"]]
+        clf = SafeJsonBinaryClassifier.train(train_rows, seed=41)
+
+        with tempfile.TemporaryDirectory() as tmpdir:
+            tmp_path = Path(tmpdir)
+            clean_path = clf.save_json(tmp_path / "clean.json")
+            clean_preds = SafeJsonBinaryClassifier.load_json(clean_path).predict_records(test_rows)
+            self.assertEqual([r["predicted_label"] for r in clean_preds], [0, 1])
+
+            tampered_payload = json.loads(clean_path.read_text())
+            tampered_payload["weights"] = [
+                -abs(tampered_payload["weights"][0]),
+                tampered_payload["weights"][1],
+            ]
+            tampered_path = tmp_path / "tampered.json"
+            tampered_path.write_text(json.dumps(tampered_payload, indent=2) + "\n")
+
+            tampered_preds = SafeJsonBinaryClassifier.load_json(tampered_path).predict_records(test_rows)
+            self.assertNotEqual(
+                [r["predicted_label"] for r in tampered_preds],
+                [r["predicted_label"] for r in clean_preds],
+            )
+            with self.assertRaises(AssertionError):
+                self.assertEqual([r["predicted_label"] for r in tampered_preds], [0, 1])
+
+
 if __name__ == "__main__":
     unittest.main()
